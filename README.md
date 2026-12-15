@@ -110,8 +110,8 @@ The sources below are those used in the manuscript.
 | `fasta` | yes | Human genome sequence (GRCh38, primary assembly) | [Ensembl release 110](https://ftp.ensembl.org/pub/release-110/fasta/homo_sapiens/dna/) |
 | `gtf` | yes | Full gene annotation (GTF, gzipped or not), with snoDB snoRNAs and tRNAs added | Ensembl release 110, modified; provided in `resources/` |
 | `snoDB` | yes | snoRNA annotations | [snoDB 2.0](https://bioinfo-scottgroup.med.usherbrooke.ca/snoDB2/) |
-| `STRING_interactions` | yes | Physical protein–protein interactions | [STRING v12.0](https://version-12-0.string-db.org/cgi/download?sessionId=b0E9jn4jPGdz&species_text=Homo+sapiens&settings_expanded=0&min_download_score=0&filter_redundant_pairs=0&delimiter_type=txt), `9606.protein.physical.links.v12.0.txt.gz` |
-| `STRING_info` | yes | STRING protein names | [STRING v12.0](https://version-12-0.string-db.org/cgi/download?sessionId=b0E9jn4jPGdz&species_text=Homo+sapiens&settings_expanded=0&min_download_score=0&filter_redundant_pairs=0&delimiter_type=txt), `9606.protein.info.v12.0.txt.gz` |
+| `STRING_interactions` | yes | Physical protein–protein interactions | [STRING v12.0](https://version-12-0.string-db.org/cgi/download?species_text=Homo+sapiens), `9606.protein.physical.links.v12.0.txt.gz` |
+| `STRING_info` | yes | STRING protein names | [STRING v12.0](https://version-12-0.string-db.org/cgi/download?species_text=Homo+sapiens), `9606.protein.info.v12.0.txt.gz` |
 | `HTRRI` | if `snoRNA_target_sources` is `HTRRI` or `both` | High-throughput RNA–RNA interactions (chimeric reads) | Processed with [DuplexDiscoverer](https://github.com/kristinassong/DuplexDiscoverer-Snakemake) |
 | `rRNA_targets` | if `canonical_target: true` | rRNA 2'-O-methylation sites guided by snoRNAs | [snoDB 2.0](https://bioinfo-scottgroup.med.usherbrooke.ca/snoDB2/) |
 | `snRNA_targets` | if `canonical_target: true` | snRNA targets of box C/D snoRNAs | [snoRNABase](https://www-snorna.biotoul.fr/) |
