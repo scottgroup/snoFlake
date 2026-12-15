@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 
+import gzip
 import re
 import pandas as pd
 from pybedtools import BedTool
@@ -15,7 +16,7 @@ def read_gtf(path, feature):
     gene_id = re.compile(r'gene_id "([^"]+)"')
     biotype = re.compile(r'gene_biotype "([^"]+)"')
     rows = []
-    with open(path) as f:
+    with (gzip.open if str(path).endswith(".gz") else open)(path, "rt") as f:
         for line in f:
             fields = line.rstrip('\n').split('\t')
             if len(fields) < 9 or fields[2] != feature:
