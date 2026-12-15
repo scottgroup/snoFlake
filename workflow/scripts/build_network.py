@@ -1,20 +1,48 @@
 #!/usr/bin/env python
 
 import os
+import time
 import pandas as pd
 import py4cytoscape as p4c
+
+
+MOTIF_ZOOM = 1.5 # zoom of every motif view; larger values may cut off the motifs with the most RBPs
+
+
+def same_zoom(networks, zoom=MOTIF_ZOOM, max_tries=10):
+    """
+    Center each network view and give all of them the same zoom, so that node sizes are comparable between motifs.
+    Cytoscape fits a view to its window some time after the layout, which can undo the zoom or leave the view blank if the
+    session is saved first: the zoom is checked after a pause and set again until it holds.
+    """
+    todo = list(networks)
+    for _ in range(max_tries):
+        for net in todo:
+            pos = p4c.get_node_position(network=net).astype(float)
+            x, y = [(pos[c].min() + pos[c].max()) / 2 for c in ['x', 'y']]
+            p4c.set_network_zoom_bypass(zoom, bypass=False, network=net)
+            p4c.set_network_center_bypass(x, y, bypass=False, network=net)
+        time.sleep(2)
+        todo = [net for net in networks if abs(float(p4c.get_network_zoom(network=net)) - zoom) > 0.01]
+        if not todo:
+            return
+    raise RuntimeError(f"Could not set the zoom of: {', '.join(todo)}")
 
 
 def search_network_motifs(motifs):
     """
     Extract double-edged network motifs using Cytoscape.
     """
+    motif_names = []
     for i in range(len(motifs)):
         nodes_list = [motifs.loc[i,'snoRNA_id']] + motifs.loc[i,'RBPs'].split(',')
         motif_name = motifs.loc[i,'snoRNA_name'] + '_' + motifs.loc[i,'RBPs'].replace(',', '_')
         p4c.create_subnetwork(nodes=nodes_list, nodes_by_col='id', network="all_interactions", subnetwork_name=motif_name)
         p4c.clear_edge_bends(network=motif_name)
         p4c.layout_network('degree-circle', network=motif_name)
+        motif_names.append(motif_name)
+
+    same_zoom(motif_names)
 
     return
 
