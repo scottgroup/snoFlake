@@ -1,5 +1,5 @@
-# Snakemake general parameters
 use-conda: True
-conda-frontend: mamba
-cores: 1
-rerun-triggers: mtime
+conda-frontend: conda
+cores: 12
+# resources: # uncomment to cap the total memory (MB) of jobs running in parallel (rules that declare mem_mb)
+#   - mem_mb=8000

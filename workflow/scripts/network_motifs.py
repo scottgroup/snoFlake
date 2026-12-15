@@ -1,88 +1,69 @@
 #!/usr/bin/env python
 
 import pandas as pd
-import itertools
 
 """
-Find network motifs in snoFlake.
+Network motifs of snoFlake: a snoRNA with at least two RBPs that each have a double edge with it (RBP_binds_snoRNA and
+snoRNA_RBP_target_overlap) and are connected to each other by RBP_binds_RBP (STRING) edges. One row per STRING-connected group
+of double-edge RBPs: a snoRNA whose double-edge RBPs form separate groups (not connected in STRING) has one row per group.
+Within a group, every RBP is linked to at least one other RBP of the group, directly or through other RBPs of the group;
+the linked pairs are listed in STRING_pairs.
 """
 
-def double_edges(df_edges):
-    """
-    Find all occurrences of double edges in the network: snoRNA & RBP target overlap AND RBP binds to snoRNA.
-    """
-
-    df_rbp_binds_to_sno = df_edges[df_edges['interaction']=='RBP_binds_to_snoRNA'].reset_index(drop=True)
-    df_target_ovlp = df_edges[df_edges['interaction']=='sno_RBP_overlap'].reset_index(drop=True)
-
-    df_target_ovlp['merged'] = df_target_ovlp['source'] + '+' + df_target_ovlp['target']
-    df_rbp_binds_to_sno['merged'] = df_rbp_binds_to_sno['target'] + '+' + df_rbp_binds_to_sno['source']
-
-    df_merged = pd.concat([df_target_ovlp,df_rbp_binds_to_sno],ignore_index=True)
-    df_counts = df_merged['merged'].value_counts().reset_index()
-    df_counts.columns = ['pairs','counts']
-    df_counts[['snoRNA', 'RBP']] = df_counts['pairs'].str.split('+', n=1, expand=True)
-    df_counts = df_counts[['snoRNA','RBP','counts']]
-
-    df_double_edges = df_counts[df_counts['counts']==2].sort_values(by=['snoRNA']).reset_index(drop=True).drop(columns=['counts'])
-
-    return df_double_edges
+COLUMNS = ['motif_id', 'snoRNA_id', 'snoRNA_name', 'n_RBPs', 'RBPs', 'STRING_pairs']
 
 
-def search_motif(df,string):
-    """
-    Search for network motifs by grouping snoRNA-RBP interactions by snoRNA.
-    """
+def double_edges(edges):
+    binds = edges[edges['interaction'] == 'RBP_binds_snoRNA'].rename(columns={'source': 'RBP', 'target': 'snoRNA'})
+    overlap = edges[edges['interaction'] == 'snoRNA_RBP_target_overlap'].rename(columns={'source': 'snoRNA', 'target': 'RBP'})
+    return binds[['snoRNA', 'RBP']].merge(overlap[['snoRNA', 'RBP']], on=['snoRNA', 'RBP']).drop_duplicates()
 
-    string_rbps = list(set(string['source'].to_list() + string['target'].to_list()))
-    string['tuples'] = string[['source', 'target']].apply(tuple, axis=1)
-    string_tuples_list = string['tuples'].values.tolist()
-    df_by_sno = df.groupby('snoRNA', as_index=False).agg(list) # snoRNA [RBP list]
 
-    two_rbps_count = 0
-
-    df_out = pd.DataFrame(columns=['nodes'])
-
-    for i in range(len(df_by_sno)):
-        sno = df_by_sno.loc[i,'snoRNA']
-        rbp_list = df_by_sno.loc[i,'RBP']
-
-        # get list of RBPs that are part of STRING
-        result = []
-        for rbp in rbp_list:
-            if rbp in string_rbps:
-                result += [rbp]
-
-        # check if RBP-RBP tuple present in STRING
-        perm = itertools.permutations(result,2)
-        string_tuples_result = []
-        for p in list(perm):
-            if p in string_tuples_list:
-                string_tuples_result += [p]
-                two_rbps_count += 1 # sno-RBP-RBP
-
-        new_motif = [sno] + list(set(list(itertools.chain(*string_tuples_result))))
-
-        if len(new_motif) > 1:
-            df_out = pd.concat([df_out,pd.DataFrame([','.join(new_motif)],columns=df_out.columns)],ignore_index=True)
-
-    # count motifs
-    double_edge_count = len(df)
-    print('Total number of 2-node graphlets: ' + str(double_edge_count))
-    print('Total number of 3-node graphlets: ' + str(two_rbps_count))
-
-    return df_out
+def connected_groups(rbps, adjacency):
+    groups, seen = [], set()
+    for start in sorted(rbps):
+        if start in seen:
+            continue
+        group, stack = set(), [start]
+        while stack:
+            rbp = stack.pop()
+            if rbp not in group:
+                group.add(rbp)
+                stack.extend(adjacency.get(rbp, set()) & rbps)
+        seen |= group
+        if len(group) > 1:
+            groups.append(sorted(group))
+    return groups
 
 
 def main():
+    edges = pd.read_csv(snakemake.input.edges, sep='\t', keep_default_na=False, na_values=[''])
+    snoRNA_name = pd.read_csv(snakemake.input.snoRNAs, sep='\t', dtype=str).set_index('snoRNA_id')['snoRNA_name'].to_dict()
 
-    df_edges = pd.read_csv(snakemake.input.edges,sep='\t')
-    
-    db_edges = double_edges(df_edges)
-    string = df_edges[df_edges['interaction']=='STRING'].reset_index(drop=True)
-    string = string[['source','target']]
+    string = edges[edges['interaction'] == 'RBP_binds_RBP']
+    adjacency, score = {}, {}
+    for a, b, s in zip(string['source'], string['target'], string['STRING_score']):
+        adjacency.setdefault(a, set()).add(b)
+        adjacency.setdefault(b, set()).add(a)
+        score[frozenset((a, b))] = int(s)
 
-    search_motif(db_edges,string).to_csv(snakemake.output.network_motifs,sep='\t')
+    dbl = double_edges(edges)
+    rows = []
+    for sno, df in dbl.groupby('snoRNA'):
+        for group in connected_groups(set(df['RBP']), adjacency):
+            pairs = sorted(tuple(sorted(p)) for p in score if p <= set(group))
+            rows.append({'snoRNA_id': sno, 'snoRNA_name': snoRNA_name.get(sno, sno), 'n_RBPs': len(group), 'RBPs': ','.join(group),
+                         'STRING_pairs': '; '.join(f'{a}-{b} ({score[frozenset((a, b))]})' for a, b in pairs)})
+    motifs = pd.DataFrame(rows, columns=COLUMNS)
+    motifs = motifs.sort_values(['snoRNA_name', 'RBPs']).reset_index(drop=True)
+    motifs['motif_id'] = [f'motif_{i + 1}' for i in range(len(motifs))]
+    motifs.to_csv(snakemake.output.network_motifs, sep='\t', index=False)
+
+    with open(snakemake.log[0], 'w') as log:
+        log.write(f'Double edges (RBP_binds_snoRNA and snoRNA_RBP_target_overlap): {len(dbl)} pairs, {dbl["snoRNA"].nunique()} snoRNAs\n')
+        log.write(f'Motifs (STRING-connected groups of >= 2 double-edge RBPs): {len(motifs)} in {motifs["snoRNA_id"].nunique()} snoRNAs\n')
+        log.write(f'snoRNA-RBP-RBP triangles (double-edge RBP pairs with a STRING edge): '
+                  f'{sum(len(p.split(";")) for p in motifs["STRING_pairs"])}\n')
 
 
 if __name__ == '__main__':

@@ -1,7 +1,5 @@
-# Snakemake files
 .snakemake
-
-# input and output files
+workflow/scripts/__pycache__/
 results/
-resources/
 logs/
+resources/

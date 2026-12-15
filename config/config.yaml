@@ -1,24 +1,47 @@
 ---
-path:
-  fasta: resources/Homo_sapiens.GRCh38.110.dna.primary_assembly.fa
-  genome: resources/Homo_sapiens.GRCh38.110.dna.primary_assembly.genome
-  ENCODE: resources/ENCODE_RBP_2023/
-  snoglobe: resources/snoglobe_predictions_2024/
-  STRING_interactions: resources/STRING_v12/9606.protein.physical.links.v12.0.txt.gz
-  STRING_info: resources/STRING_v12/9606.protein.info.v12.0.txt.gz
-  HTRRI: resources/htrri_duplexdiscoverer_dgs.tsv
-  snoRNA_list: resources/filtered_genes_CD/sig_exp_CD_snoRNAs.tsv
-  RBP_list: resources/filtered_genes_CD/exp_RBPs.tsv
-  pc_list: resources/filtered_genes_CD/exp_pc_genes.tsv
-  snoDB: resources/snoDB_All_V2.0.tsv
-  rRNA_targets: resources/snoDB_rRNA_interactions.tsv
-  snRNA_targets: resources/SNORD_snRNA_targets.tsv
-  ENCORE: resources/ENCORE_overview_table_2024-10-06.csv
-  gtf: resources/Homo_sapiens.GRCh38.110_snoRNAs_tRNAs.gtf
+#### Input sheets - nodes ####
+snoRNAs: resources/snoRNAs.tsv
+RBPs: resources/RBPs.tsv
 
-thresholds:
-  ENCODE: 3
-  snoGloBe: 0.98
-  HTRRI: 5
-  STRING: 900
-  sno_RBP_overlap_fdr: 0.001
+#### Required files ####
+fasta: resources/Homo_sapiens.GRCh38.110.dna.primary_assembly.fa
+gtf: resources/Homo_sapiens.GRCh38.110_snoRNAs_tRNAs.gtf
+target_genes: resources/filtered_genes_CD/exp_pc_genes.tsv
+snoDB: resources/snoDB_All_V2.0.tsv
+STRING_interactions: resources/STRING_v12/9606.protein.physical.links.v12.0.txt.gz
+STRING_info: resources/STRING_v12/9606.protein.info.v12.0.txt.gz # STRING protein names
+
+#### Parameters ####
+ENCODE_log2FC: 3 # minimum log2 fold enrichment over size-matched input
+ENCODE_log10p: 3 # minimum -log10(p-value)
+snoRNA_target_sources: both # snoGloBe, HTRRI or both
+snoGloBe_score: 0.98 # minimum snoGloBe prediction score
+HTRRI_reads: 5 # minimum number of reads
+target_biotypes: protein_coding # comma-separated HTRRI partner biotypes
+HTRRI_samples: 2 # minimum number of samples an HTRRI interaction is detected in, across all protocols
+STRING: 900 # STRING combined score threshold
+snoRNA_RBP_overlap_fdr: 0.001 # BH FDR for a snoRNA-RBP target overlap edge
+snoRNA_RBP_region_fdr: 0.05 # BH FDR for the exon/intron label of a snoRNA-RBP target overlap edge
+
+
+#### Optional ####
+# node annotations
+node_TPM: true # node size
+snoDB_id: true
+rfam_id: true
+canonical_target: true
+RBP_function: true
+# network
+network_motifs: true
+cytoscape: true
+
+# if snoRNA_target_sources: both or HTRRI, the following file is required
+HTRRI: resources/hg38_110_htrri_duplexdiscoverer.tsv
+
+# if canonical_target: true,  the following files are required
+rRNA_targets: resources/snoDB_rRNA_interactions.tsv
+snRNA_targets: resources/SNORD_snRNA_targets.tsv
+
+# if RBP_function: true, the following files are required
+ENCORE: resources/ENCORE_overview_table_2024-10-06.csv # ENCORE RBP function labels
+RBP_manual_annotations: resources/RBP_manual_annotations.tsv # RBP function groups replacing ENCORE labels
