@@ -103,7 +103,6 @@ if 'HTRRI' in overlap_sources and not os.path.exists(htrri_file):
     raise FileNotFoundError(f"config HTRRI: file '{htrri_file}' not found (required when snoRNA_target_sources is {target_sources})")
 
 
-#### Shell helpers (genome_size, fisher_counts), sourced by the overlap test rules ####
 bed_utils = "workflow/scripts/bed_utils.sh"
 
 
@@ -125,4 +124,4 @@ def eclip_input(wildcards):
 
 
 def eclip_cell_lines(wildcards):
-    return ' '.join(rbp_sheet.loc[rbp_sheet['RBP'] == wildcards.rbp, 'cell_line'])
+    return rbp_sheet.loc[rbp_sheet['RBP'] == wildcards.rbp, 'cell_line'].tolist()

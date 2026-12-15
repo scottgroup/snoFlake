@@ -4,7 +4,7 @@
   <img src="images/snoFlake_logo.png" width="300">
 </p>
 
-A Snakemake pipeline that gathers interactions between box C/D snoRNAs and RNA-binding proteins (RBPs) from multiple sources and builds a snoRNA–RBP interaction network for analysis and visualization in Cytoscape.
+A Snakemake pipeline that gathers interactions between box C/D snoRNAs and RNA-binding proteins (RBPs) from multiple sources and builds a snoRNA–RBP interaction network for analysis and visualization in Cytoscape. snoFlake is designed for human data (GRCh38).
 
 **Author:** [Kristina Sungeun Song](mailto:kristina.song@usherbrooke.ca)
 
@@ -37,7 +37,7 @@ snoFlake builds a network with two node types, **box C/D snoRNAs** and **RBPs**,
 | `snoRNA_RBP_target_overlap` | snoRNA – RBP | snoRNA targets (snoGloBe predictions and/or HTRRI chimeric reads) overlapping eCLIP peaks of the RBP in expressed protein-coding genes | The snoRNA and the RBP share target sites more often than expected by chance |
 | `RBP_binds_RBP` | RBP – RBP | STRING physical interactions | The two RBPs are physically associated |
 
-The pipeline also lists **double-edged network motifs**: a snoRNA linked to at least two RBPs by both a `RBP_binds_snoRNA` and a `snoRNA_RBP_target_overlap` edge, where those RBPs are also linked to each other by `RBP_binds_RBP` edges.
+The pipeline also lists **double-edged network motifs**: a snoRNA linked to at least two RBPs by both a `RBP_binds_snoRNA` and a `snoRNA_RBP_target_overlap` edge, where those RBPs are also connected to each other by `RBP_binds_RBP` edges, directly or through other RBPs of the motif.
 
 ---
 
@@ -63,7 +63,7 @@ conda activate snakemake
 
 ### 3. Rule dependencies
 
-Every rule runs in its own Conda environment (`workflow/envs/`). Snakemake installs these automatically with `--use-conda`, which the provided profile turns on.
+Most rules run in a Conda environment (`workflow/envs/`). Snakemake installs these automatically with `--use-conda`, which the provided profile turns on.
 
 ### 4. Cytoscape (optional)
 

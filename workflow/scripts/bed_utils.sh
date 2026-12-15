@@ -20,3 +20,17 @@ fisher_counts() {
             '/^# +in -a [|]/ {n11=$5; n12=$7} /not in -a [|]/ {n21=$6; n22=$8}
              END {a=n11+n12; b=n11+n21; N=a+n21+n22; print label,u,a-u,b-u,N-a-b+u}'
 }
+
+# fisher_counts of the targets of one snoRNA in one region (exon or intron) against the peaks of each RBP in that region.
+# Without snoRNA targets or RBP peaks in the region, the pair is not testable and no line is written.
+region_counts() {
+    local targets=$1 genome=$2 sno=$3 source=$4 region=$5 i
+    local -a rbps beds
+    read -ra rbps <<< "$6"
+    read -ra beds <<< "$7"
+    [ -s "$targets" ] || return 0
+    for i in "${!beds[@]}"; do
+        [ -s "${beds[$i]}" ] || continue
+        fisher_counts "$targets" "${beds[$i]}" "$genome" "$sno" "${rbps[$i]}" "$source" "$region"
+    done
+}

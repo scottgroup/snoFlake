@@ -42,7 +42,6 @@ rule ENCODE_background:
     message:
         "Restrict ENCODE {wildcards.rbp} interactions to the expressed gene background, excluding peaks on snoRNA genes."
     shell:
-        # BED6 only (the peak values after column 6 are for the RBP target table)
         "exec 2> {log}; bedtools intersect -a {input.rbp} -b {input.mask} -s -u | bedtools intersect -a stdin -b {input.loci} -s -v | cut -f1-6 > {output}"
 
 
@@ -70,7 +69,6 @@ rule snoRNA_RBP_overlap_significance:
     message:
         "Compute contingency tables for {wildcards.sno}-RBP target overlap ({wildcards.source} targets) against the expressed gene background."
     shell:
-        # fisher_counts (scripts/bed_utils.sh): bedtools fisher contingency table with each target counted once
         "exec 2> {log}; source {input.utils}; "
         "bedtools intersect -a {input.sno} -b {input.mask} -s -u > {output.snoRNA_bg} && "
         "echo -e \"snoRNA\tRBP\tsnoRNA_target_source\tn11\tn12\tn21\tn22\" > {output.counts} && "
@@ -132,8 +130,7 @@ rule region_background:
     input:
         mask = rules.expressed_background.output.mask,
         genes = rules.target_genes_bed.output[0],
-        gtf = config['gtf'],
-        utils = bed_utils
+        gtf = config['gtf']
     output:
         exon = "results/interactions/intermediate/snoRNA_RBP_target_overlap/background/exon.bed",
         intron = "results/interactions/intermediate/snoRNA_RBP_target_overlap/background/intron.bed",
@@ -145,18 +142,8 @@ rule region_background:
         "../envs/bedtools.yaml"
     message:
         "Split the expressed gene background into exons and introns."
-    shell:
-        # exons of the expressed target genes, merged per strand
-        "exec 2> {log}; source {input.utils}; "
-        "awk -F'\\t' -v OFS='\\t' 'NR==FNR {{ split($4, n, \"|\"); g[n[1]]=1; next }} $3==\"exon\" {{ match($9, /gene_id \"[^\"]+\"/); id=substr($9, RSTART+9, RLENGTH-10); "
-        "if (id in g) print $1, $4-1, $5, \"exon\", 0, $7 }}' {input.genes} {input.gtf} | sort -k1,1 -k2,2n | "
-        "bedtools merge -s -c 6 -o distinct | awk -v OFS='\\t' '{{print $1,$2,$3,\"exon\",0,$4}}' | "
-        "bedtools intersect -a stdin -b {input.mask} -s | sort -k1,1 -k2,2n | "
-        "bedtools merge -s -c 6 -o distinct | awk -v OFS='\\t' '{{print $1,$2,$3,\"exon\",0,$4}}' > {output.exon} && "
-        # introns: rest of the background
-        "bedtools subtract -a {input.mask} -b {output.exon} -s | awk -v OFS='\\t' '{{print $1,$2,$3,\"intron\",0,$6}}' > {output.intron} && "
-        "genome_size {output.exon} > {output.exon_genome} && "
-        "genome_size {output.intron} > {output.intron_genome}"
+    script:
+        "../scripts/region_background.py"
 
 
 rule ENCODE_region:
@@ -178,21 +165,38 @@ rule ENCODE_region:
         "bedtools intersect -a {input.rbp} -b {input.intron} -s -u > {output.intron}"
 
 
-rule snoRNA_RBP_region_significance:
+rule snoRNA_region:
     input:
-        sno = rules.snoRNA_targets_by_source.output,
+        sno = rules.snoRNA_targets_by_source.output[0],
         mask = rules.expressed_background.output.mask,
         exon = rules.region_background.output.exon,
-        intron = rules.region_background.output.intron,
-        exon_genome = rules.region_background.output.exon_genome,
-        intron_genome = rules.region_background.output.intron_genome,
-        rbp_exon = expand(rules.ENCODE_region.output.exon, rbp=rbp_list),
-        rbp_intron = expand(rules.ENCODE_region.output.intron, rbp=rbp_list),
-        utils = bed_utils
+        intron = rules.region_background.output.intron
     output:
         exon = temp("results/interactions/intermediate/snoRNA_RBP_target_overlap/region/{source}/{sno}_exon.bed"),
-        intron = temp("results/interactions/intermediate/snoRNA_RBP_target_overlap/region/{source}/{sno}_intron.bed"),
-        counts = "results/interactions/intermediate/snoRNA_RBP_target_overlap/region/{source}/{sno}_RBP.tsv"
+        intron = temp("results/interactions/intermediate/snoRNA_RBP_target_overlap/region/{source}/{sno}_intron.bed")
+    wildcard_constraints:
+        source = "snoGloBe|HTRRI"
+    log:
+        "results/logs/snoRNA_region/{source}/{sno}.log"
+    conda:
+        "../envs/bedtools.yaml"
+    message:
+        "Split {wildcards.sno} targets ({wildcards.source}) by exon and intron (each target is assigned to one region by its midpoint)."
+    script:
+        "../scripts/snoRNA_region.py"
+
+
+rule snoRNA_RBP_region_significance:
+    input:
+        sno_exon = rules.snoRNA_region.output.exon,
+        sno_intron = rules.snoRNA_region.output.intron,
+        rbp_exon = expand(rules.ENCODE_region.output.exon, rbp=rbp_list),
+        rbp_intron = expand(rules.ENCODE_region.output.intron, rbp=rbp_list),
+        exon_genome = rules.region_background.output.exon_genome,
+        intron_genome = rules.region_background.output.intron_genome,
+        utils = bed_utils
+    output:
+        "results/interactions/intermediate/snoRNA_RBP_target_overlap/region/{source}/{sno}_RBP.tsv"
     wildcard_constraints:
         source = "snoGloBe|HTRRI"
     params:
@@ -205,30 +209,14 @@ rule snoRNA_RBP_region_significance:
         "Compute exon and intron contingency tables for {wildcards.sno}-RBP target overlap ({wildcards.source} targets)."
     shell:
         "exec 2> {log}; source {input.utils}; "
-        "declare -A region=([exon]={input.exon} [intron]={input.intron}) targets=([exon]={output.exon} [intron]={output.intron}) "
-        "genome=([exon]={input.exon_genome} [intron]={input.intron_genome}); "
-        "declare -A peaks=([exon]=\"{input.rbp_exon}\" [intron]=\"{input.rbp_intron}\"); "
-        "rbps=({params.rbps}); "
-        # targets in the background, assigned to the region containing their midpoint (each target counted once)
-        "bedtools intersect -a {input.sno} -b {input.mask} -s -u | "
-        "awk -v OFS='\\t' '{{m=int(($2+$3)/2); print $1,m,m+1,$1\":\"$2\":\"$3\":\"$6,0,$6}}' > {output.counts}.mid && "
-        "for r in exon intron; do "
-        "bedtools intersect -a {output.counts}.mid -b ${{region[$r]}} -s -u | cut -f4 | "
-        "awk -F: -v OFS='\\t' '{{print $1,$2,$3,\"{wildcards.sno}\",0,$4}}' | sort -k1,1 -k2,2n > ${{targets[$r]}}; "
-        "done && rm -f {output.counts}.mid && "
-        "echo -e \"snoRNA\tRBP\tsnoRNA_target_source\tregion\tn11\tn12\tn21\tn22\" > {output.counts} && "
-        "for r in exon intron; do "
-        "[ -s ${{targets[$r]}} ] || continue; " # no target of this snoRNA in this region: not testable
-        "beds=(${{peaks[$r]}}); "
-        "for i in ${{!beds[@]}}; do "
-        "[ -s ${{beds[$i]}} ] || continue; "
-        "fisher_counts ${{targets[$r]}} ${{beds[$i]}} ${{genome[$r]}} {wildcards.sno} ${{rbps[$i]}} {wildcards.source} $r >> {output.counts}; "
-        "done; done"
+        "echo -e \"snoRNA\tRBP\tsnoRNA_target_source\tregion\tn11\tn12\tn21\tn22\" > {output}; "
+        "region_counts {input.sno_exon} {input.exon_genome} {wildcards.sno} {wildcards.source} exon \"{params.rbps}\" \"{input.rbp_exon}\" >> {output}; "
+        "region_counts {input.sno_intron} {input.intron_genome} {wildcards.sno} {wildcards.source} intron \"{params.rbps}\" \"{input.rbp_intron}\" >> {output}"
 
 
 rule snoRNA_RBP_region:
     input:
-        all = expand(rules.snoRNA_RBP_region_significance.output.counts, sno=snoRNA_list, source=overlap_sources),
+        all = expand(rules.snoRNA_RBP_region_significance.output, sno=snoRNA_list, source=overlap_sources),
         edges = rules.bh_snoRNA_RBP_overlap.output.bh
     output:
         labels = "results/interactions/snoRNA_RBP_target_overlap/snoRNA_RBP_region.tsv"

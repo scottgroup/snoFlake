@@ -10,28 +10,20 @@ rule filter_ENCODE:
         temp("results/interactions/intermediate/ENCODE_peaks/{rbp}.bed")
     params:
         cell_lines = eclip_cell_lines,
-        tmp_file = "results/interactions/intermediate/ENCODE_peaks/{rbp}_tmp.bed",
         log2FC_thres = config["ENCODE_log2FC"], # col 7: log2 fold enrichment
         log10p_thres = config["ENCODE_log10p"] # col 8: -log10(p-value)
     log:
         "results/logs/filter_ENCODE/{rbp}.log"
+    conda:
+        "../envs/python.yaml"
     message:
         "Filter raw ENCODE {wildcards.rbp} data by log2 fold enrichment >= {params.log2FC_thres} and -log10(p-value) >= {params.log10p_thres}, labeling each peak with its cell line."
-    shell:
-        "exec 2> {log}; rm -f {params.tmp_file} && "
-        "files=({input}); cells=({params.cell_lines}); "
-        "for i in ${{!files[@]}}; do "
-            "gzip -dcf ${{files[$i]}} | "
-            "awk -F'\\t' -v OFS='\\t' -v lab=\"${{cells[$i]}}\" '$7>={params.log2FC_thres} && $8>={params.log10p_thres} {{print $1,$2,$3,lab,$8,$6,$7}}' >> {params.tmp_file}; "
-        "done && "
-        "sed -e '/random/d' -e '/Un_/d' -e 's/^chrM\\t/chrMT\\t/' -e 's/^chr//' {params.tmp_file} | sort -k1,1 -k2,2n > {output} && "
-        "rm -f {params.tmp_file}"
+    script:
+        "../scripts/filter_ENCODE.py"
 
 
 rule bedtools_merge_ENCODE:
     # Merge peaks across replicates and cell lines into one binding site set per RBP (per strand).
-    # BED6 (name = RBP, score = max -log10(p-value)) followed by the cell line, -log10(p-value) and log2 fold enrichment
-    # of each merged peak.
     input:
         rules.filter_ENCODE.output
     output:
@@ -63,15 +55,8 @@ rule snoRNA_loci:
         "../envs/bedtools.yaml"
     message:
         "Collect snoRNA and scaRNA gene coordinates (GTF and snoDB) to exclude from the snoRNA-RBP target overlap test."
-    shell:
-        # GTF: 1-based, inclusive end
-        "exec 2> {log}; ( awk -F'\\t' -v OFS='\\t' '$3==\"gene\" && $9 ~ /gene_biotype \"(snoRNA|scaRNA)\"/ "
-        "{{ match($9, /gene_id \"[^\"]+\"/); print $1, $4-1, $5, substr($9, RSTART+9, RLENGTH-10), 0, $7 }}' {input.gtf}; "
-        # snoDB: 1-based, inclusive end, chromosomes with the chr prefix; columns read by name
-        "awk -F'\\t' -v OFS='\\t' 'NR==1 {{ for (i=1; i<=NF; i++) col[$i]=i; n=split(\"snodb_id chr start end strand\", req, \" \"); "
-        "for (j=1; j<=n; j++) if (!(req[j] in col)) {{ print \"Missing column \" req[j] \" in {input.snodb}\" > \"/dev/stderr\"; exit 1 }}; next }} "
-        "{{ c=$col[\"chr\"]; sub(/^chr/, \"\", c); if (c==\"M\") c=\"MT\"; print c, $col[\"start\"]-1, $col[\"end\"], $col[\"snodb_id\"], 0, $col[\"strand\"] }}' {input.snodb} ) | "
-        "sort -k1,1 -k2,2n | bedtools merge -s -c 6 -o distinct | awk -v OFS='\\t' '{{print $1,$2,$3,\"snoRNA\",0,$4}}' > {output}"
+    script:
+        "../scripts/snoRNA_loci.py"
 
 
 rule target_genes_bed:
