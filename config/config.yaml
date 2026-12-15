@@ -6,7 +6,7 @@ RBPs: resources/RBPs.tsv
 #### Required files ####
 fasta: resources/Homo_sapiens.GRCh38.110.dna.primary_assembly.fa
 gtf: resources/Homo_sapiens.GRCh38.110_snoRNAs_tRNAs.gtf
-target_genes: resources/filtered_genes_CD/exp_pc_genes.tsv
+target_genes: resources/exp_pc_genes.tsv
 snoDB: resources/snoDB_All_V2.0.tsv
 STRING_interactions: resources/STRING_v12/9606.protein.physical.links.v12.0.txt.gz
 STRING_info: resources/STRING_v12/9606.protein.info.v12.0.txt.gz # STRING protein names

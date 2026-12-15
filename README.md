@@ -4,7 +4,9 @@
   <img src="images/snoFlake_logo.png" width="300">
 </p>
 
-A Snakemake pipeline that gathers interactions between box C/D snoRNAs and RNA-binding proteins (RBPs) from multiple sources and builds a snoRNA–RBP interaction network for analysis and visualization in Cytoscape. snoFlake is designed for human data (GRCh38).
+A Snakemake pipeline that gathers interactions between box C/D snoRNAs and RNA-binding proteins (RBPs) from multiple sources and builds a snoRNA–RBP interaction network for analysis and visualization in Cytoscape.
+
+> **Note:** snoFlake is currently designed for and tested with human data (GRCh38), but it can be extended to other organisms if the required [input data](#input-data) are available.
 
 **Author:** [Kristina Sungeun Song](mailto:kristina.song@usherbrooke.ca)
 
@@ -84,7 +86,7 @@ All input files go in `resources/` and their paths are set in `config/config.yam
 | `snoRNA_id` | yes | Ensembl gene id (unique). snoRNAs whose annotations overlap are merged under one id, e.g. `ENSG00000207421-ENSG00000281859` |
 | `snoRNA_name` | yes | Gene name shown in the network |
 | `chrom`, `start`, `end`, `strand` | yes | Coordinates, **0-based** (BED), chromosomes without the `chr` prefix |
-| `snoGloBe` | no | Path to the snoGloBe prediction file of the snoRNA (needed when snoGloBe is a target source) |
+| `snoGloBe` | no | Path to the [snoGloBe](https://github.com/scottgroup/snoGloBe) prediction file of the snoRNA (needed when snoGloBe is a target source) |
 | `max_TPM` | no | Maximum TPM across samples; sets node size |
 
 **RBP sheet** (`RBPs`, e.g. `resources/RBPs.tsv`): one row per eCLIP peak file, so an RBP can have several rows (replicates, cell lines).
@@ -93,7 +95,7 @@ All input files go in `resources/` and their paths are set in `config/config.yam
 |---|---|---|
 | `RBP` | yes | Gene name (must match the STRING preferred name for `RBP_binds_RBP` edges) |
 | `cell_line` | yes | Cell line of the eCLIP experiment (e.g. `K562`, `HepG2`) |
-| `eCLIP` | yes | Path to the ENCODE eCLIP peak file (BED narrowPeak, gzipped or not) |
+| `eCLIP` | yes | Path to the [ENCODE](https://www.encodeproject.org/) eCLIP peak file (BED narrowPeak, gzipped or not). The download links of the files used in the manuscript are in `ENCODE_RBP_bed_link_list_2023.txt` (RBP, cell line, replicate 1, replicate 2) |
 | `replicate` | no | Replicate number |
 | `max_TPM` | no | Maximum TPM across samples; sets node size |
 
@@ -101,22 +103,20 @@ All input files go in `resources/` and their paths are set in `config/config.yam
 
 ### Reference and interaction data
 
-| Config key | File used in the manuscript | Source |
-|---|---|---|
-| `fasta` | `Homo_sapiens.GRCh38.110.dna.primary_assembly.fa` | [Ensembl release 110](https://ftp.ensembl.org/pub/release-110/fasta/homo_sapiens/dna/) |
-| `gtf` | `Homo_sapiens.GRCh38.110_snoRNAs_tRNAs.gtf` | Ensembl release 110 annotation with snoDB snoRNAs and tRNAs added (the full annotation, not only snoRNAs and tRNAs) |
-| `snoDB` | `snoDB_All_V2.0.tsv` | [snoDB 2.0](https://bioinfo-scottgroup.med.usherbrooke.ca/snoDB/) |
-| `STRING_interactions` | `STRING_v12/9606.protein.physical.links.v12.0.txt.gz` | [STRING v12.0](https://string-db.org/cgi/download?species_name=Homo+sapiens), physical subnetwork |
-| `STRING_info` | `STRING_v12/9606.protein.info.v12.0.txt.gz` | STRING v12.0 protein names |
-| `HTRRI` | `hg38_110_htrri_duplexdiscoverer.tsv` | High-throughput RNA–RNA interactions (chimeric reads) processed with DuplexDiscoverer |
-| *(snoRNA sheet)* | `snoglobe_predictions_2024/` | [snoGloBe](https://github.com/scottgroup/snoGloBe) predictions, one file per snoRNA |
-| *(RBP sheet)* | `ENCODE_RBP_2023/` | [ENCODE](https://www.encodeproject.org/) eCLIP peaks; the download links are in `ENCODE_RBP_bed_link_list_2023.txt` (RBP, cell line, replicate 1, replicate 2) |
-| `rRNA_targets` | `snoDB_rRNA_interactions.tsv` | rRNA 2'-O-methylation sites guided by snoRNAs (snoDB) |
-| `snRNA_targets` | `SNORD_snRNA_targets.tsv` | snRNA targets of box C/D snoRNAs (snoRNABase) |
-| `ENCORE` | `ENCORE_overview_table_2024-10-06.csv` | RBP function categories from ENCORE |
-| `RBP_manual_annotations` | `RBP_manual_annotations.tsv` | Manual RBP function groups (`RBP`, `type` = fill/override, `groups`) |
+The sources below are those used in the manuscript.
 
-> ⚠️ **TODO:** Add where to download the HTRRI file, the snoGloBe predictions (and the snoGloBe run parameters), and the ENCORE table, or deposit them (e.g. Zenodo).
+| Config key | Required | Description | Source |
+|---|---|---|---|
+| `fasta` | yes | Human genome sequence (GRCh38, primary assembly) | [Ensembl release 110](https://ftp.ensembl.org/pub/release-110/fasta/homo_sapiens/dna/) |
+| `gtf` | yes | Full gene annotation, with snoDB snoRNAs and tRNAs added | Ensembl release 110, modified |
+| `snoDB` | yes | snoRNA annotations | [snoDB 2.0](https://bioinfo-scottgroup.med.usherbrooke.ca/snoDB2/) |
+| `STRING_interactions` | yes | Physical protein–protein interactions | [STRING v12.0](https://version-12-0.string-db.org/cgi/download?sessionId=b0E9jn4jPGdz&species_text=Homo+sapiens&settings_expanded=0&min_download_score=0&filter_redundant_pairs=0&delimiter_type=txt), `9606.protein.physical.links.v12.0.txt.gz` |
+| `STRING_info` | yes | STRING protein names | [STRING v12.0](https://version-12-0.string-db.org/cgi/download?sessionId=b0E9jn4jPGdz&species_text=Homo+sapiens&settings_expanded=0&min_download_score=0&filter_redundant_pairs=0&delimiter_type=txt), `9606.protein.info.v12.0.txt.gz` |
+| `HTRRI` | if `snoRNA_target_sources` is `HTRRI` or `both` | High-throughput RNA–RNA interactions (chimeric reads) | Processed with [DuplexDiscoverer](https://github.com/kristinassong/DuplexDiscoverer-Snakemake) |
+| `rRNA_targets` | if `canonical_target: true` | rRNA 2'-O-methylation sites guided by snoRNAs | [snoDB 2.0](https://bioinfo-scottgroup.med.usherbrooke.ca/snoDB2/) |
+| `snRNA_targets` | if `canonical_target: true` | snRNA targets of box C/D snoRNAs | [snoRNABase](https://www-snorna.biotoul.fr/) |
+| `ENCORE` | if `RBP_function: true` | RBP function categories | ENCORE overview table (2024-10-06) |
+| `RBP_manual_annotations` | if `RBP_function: true` | Manual RBP function groups | Curated for snoFlake |
 
 ---
 

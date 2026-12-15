@@ -1,0 +1,95 @@
+RBP	type	groups
+AATF	fill	rRNA processing
+AGGF1	fill	Other
+APEX1	fill	RNA stability & decay
+BCCIP	fill	Other
+DDX24	fill	Splicing; RNA stability & decay; rRNA processing
+DDX43	fill	Other
+POLR2G	fill	Other
+DDX55	fill	rRNA processing
+DDX59	fill	Other
+EIF4E	fill	Translation; RNA transport
+ELAC2	fill	Other RNA processing
+ELAVL1	fill	RNA stability & decay; Translation
+EXOSC10	fill	RNA stability & decay; rRNA processing; snoRNA/snRNA/telomerase; Other RNA processing
+FAM120A	fill	Splicing
+FUBP3	fill	Other
+GARS1	fill	Translation; Other RNA processing
+GRWD1	fill	rRNA processing
+GTF2F1	fill	Other
+HLTF	fill	Other
+METAP2	fill	Translation
+METTL1	fill	RNA stability & decay; RNA modification; Other RNA processing
+MORC2	fill	Other
+NKRF	fill	rRNA processing
+PHF6	fill	Other
+PPIL4	fill	Splicing
+RNF187	fill	Other
+RPS6	fill	Translation; rRNA processing
+RYBP	fill	Other
+SAFB2	fill	Splicing
+SDAD1	fill	rRNA processing
+SLTM	fill	Other
+SUB1	fill	Other
+TBRG4	fill	RNA stability & decay; Other RNA processing
+UCHL5	fill	Other
+UTP3	fill	rRNA processing
+WRN	fill	Other
+XRCC6	fill	Other
+YWHAG	fill	Other
+ZC3H8	fill	snoRNA/snRNA/telomerase
+ZNF800	fill	Other
+AARS1	override	Translation; Other RNA processing
+BCLAF1	override	Splicing; RNA stability & decay; RNA transport
+BUD13	override	Splicing
+DDX1	override	RNA stability & decay; Other RNA processing
+DDX21	override	rRNA processing; snoRNA/snRNA/telomerase; Other RNA processing
+DDX3X	override	RNA stability & decay; Translation
+CPSF6	override	RNA transport; Other RNA processing
+DGCR8	override	RNA stability & decay; Other RNA processing
+DHX30	override	Translation; rRNA processing; Other RNA processing
+DROSHA	override	RNA stability & decay; Other RNA processing
+EXOSC5	override	RNA stability & decay; rRNA processing; snoRNA/snRNA/telomerase
+FASTKD2	override	Translation; rRNA processing; Other RNA processing
+FKBP4	override	Other
+FTO	override	RNA stability & decay; RNA modification; snoRNA/snRNA/telomerase
+FXR1	override	RNA stability & decay; Translation; RNA transport; Other RNA processing
+FXR2	override	RNA stability & decay; Translation; RNA transport
+G3BP1	override	RNA stability & decay
+GEMIN5	override	Splicing; Translation; snoRNA/snRNA/telomerase
+GNL3	override	rRNA processing; Translation
+GRSF1	override	RNA stability & decay; Other RNA processing
+HNRNPA1	override	Splicing; RNA stability & decay; Translation; RNA transport
+HNRNPK	override	Splicing; RNA stability & decay; Translation
+HNRNPL	override	Splicing; RNA stability & decay
+HNRNPM	override	Splicing
+HNRNPU	override	Splicing; RNA stability & decay; Translation; snoRNA/snRNA/telomerase
+HNRNPUL1	override	Splicing; RNA transport; Other RNA processing
+IGF2BP2	override	RNA stability & decay; Translation; RNA transport
+ILF3	override	Splicing; RNA stability & decay; Translation; RNA transport; Other RNA processing
+KHDRBS1	override	Splicing; RNA stability & decay; Translation; RNA transport
+LARP7	override	RNA modification; snoRNA/snRNA/telomerase
+LIN28B	override	RNA stability & decay; Other RNA processing
+MTPAP	override	RNA stability & decay; Other RNA processing
+NCBP2	override	Splicing; RNA stability & decay; Translation; RNA transport; Other RNA processing
+NONO	override	Splicing
+NPM1	override	rRNA processing; Other RNA processing
+NSUN2	override	RNA stability & decay; RNA modification; Other RNA processing
+PABPC4	override	RNA stability & decay; Translation
+PABPN1	override	RNA stability & decay; RNA transport; Other RNA processing
+PCBP1	override	Splicing; RNA stability & decay; Translation; Other RNA processing
+PCBP2	override	Splicing; RNA stability & decay; Translation; Other RNA processing
+PUM2	override	RNA stability & decay; Translation; Other RNA processing
+QKI	override	Splicing; RNA stability & decay; Translation; RNA transport; Other RNA processing
+RBM15	override	Splicing; RNA transport; RNA modification
+RO60	override	RNA stability & decay; Other RNA processing
+RPS11	override	Translation; rRNA processing
+RPS3	override	Translation; rRNA processing
+SERBP1	override	RNA stability & decay; Translation
+SLBP	override	Translation; RNA transport; Other RNA processing
+SND1	override	Splicing; RNA stability & decay; Other RNA processing
+SSB	override	RNA stability & decay; Translation; RNA transport; Other RNA processing
+TAF15	override	Splicing; RNA stability & decay; RNA transport
+TIAL1	override	Splicing; RNA stability & decay; Translation
+XRN2	override	RNA stability & decay; rRNA processing; Other RNA processing
+YBX3	override	RNA stability & decay; Translation
