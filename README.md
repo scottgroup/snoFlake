@@ -1,7 +1,7 @@
 # **snoFlake**: snoRNA Functional Interaction Network Model
 
 <p align="center">
-  <img src="images/snoFlake_logo.png" width="300">
+  <img src="images/snoFlake_logo_white.jpeg" width="300">
 </p>
 
 A Snakemake pipeline that gathers interactions between box C/D snoRNAs and RNA-binding proteins (RBPs) from multiple sources and builds a snoRNA–RBP interaction network for analysis and visualization in Cytoscape.
